@@ -278,12 +278,6 @@ h2 { font-size: clamp(2.6rem, 4.7vw, 5.05rem); font-weight: 500; line-height: 1.
 .footer-grid a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .footer-grid li { display: flex; align-items: center; min-height: 44px; }
 .icon { flex: none; width: 24px; margin-right: 10px; fill: none; stroke: var(--yellow); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-/* The Ownly link opens a phone app, so computers show it as plain text */
-.on-computer { display: none; align-items: center; }
-@media (hover: hover) and (pointer: fine) {
-  .footer-grid .on-phone { display: none; }
-  .on-computer { display: flex; }
-}
 .footer-copy { padding-top: 24px; border-top: 1px solid rgba(254, 240, 205, .5); font-size: .95rem; }
 .site-footer :focus-visible, .hero :focus-visible { outline-color: var(--yellow); }
 
