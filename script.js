@@ -26,7 +26,7 @@
   $('#footer-year').textContent = new Date().getFullYear();
 
   // ---------- Boxes (same localStorage keys as menu-order.js) ----------
-  const SIZES = { cookies: [4, 6], brownies: [4, 6, 9] };
+  const SIZES = { cookies: [4, 6], brownies: [4, 6] };
   const groupOf = item => item.category?.startsWith('brownie') ? 'brownies' : 'cookies';
   const count = items => items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const read = (key, fallback) => {

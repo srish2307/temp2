@@ -2,7 +2,7 @@
 window.FranbellaBoxes = (function () {
   'use strict';
 
-  const MAX = { cookies: 6, brownies: 9 };
+  const MAX = { cookies: 6, brownies: 6 };
   const count = box => (box.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
   function ask(title, text, choices) {
     return new Promise(resolve => {

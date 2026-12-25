@@ -45,7 +45,7 @@ writeFileSync('llms.txt', `# Franbella Bakehouse
 - Everything is 100% eggless.
 - Areas served: Noida and Delhi.
 - Orders need at least 24 hours' notice. Gifting and customised orders need 5 to 7 days.
-- Box sizes: cookies in 4 or 6, brownies in 4, 6 or 9. Cookies and brownies are packed in separate boxes.
+- Box sizes: cookies and brownies come in boxes of 4 or 6. Cookies and brownies are packed in separate boxes.
 - Delivery is Rs ${menu.deliveryCharge} within 5 km. Beyond that, the charge depends on the distance from the bakery and is confirmed on WhatsApp before payment. Self pickup is free.
 - Payment: UPI. An order is confirmed after full payment and a confirmation message.
 - To order: choose bakes at ${SITE}menu-order.html and send the order on WhatsApp, +91 8826105137.

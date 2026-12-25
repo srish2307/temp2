@@ -86,7 +86,8 @@
 .box-tabs :focus-visible { outline-offset: 1px; }
 .box-progress { height: 8px; margin: 0 32px; overflow: hidden; border-radius: 4px; background: rgba(113, 13, 56, .16); }
 .box-progress span { display: block; height: 100%; border-radius: 4px; background: var(--maroon); transition: width .5s var(--ease); }
-.box-row-hint { margin: 10px 32px 8px; font-size: .92rem; }
+.box-row-hint { margin: 10px 32px 8px; font-size: .92rem; line-height: 1.4; }
+.box-row-hint:not(.is-empty) { display: flex; align-items: center; min-height: 44px; }
 .box-row-hint.is-done { display: flex; align-items: center; gap: 8px; color: var(--maroon); font: 600 1.25rem/1.2 var(--heading); }
 .box-row-hint.is-done::before { content: ""; width: 34px; height: 34px; background: url(assets/cutouts/flower.webp) center / contain no-repeat; animation: bloom .6s var(--ease); }
 @keyframes bloom { from { opacity: 0; transform: scale(.4) rotate(-40deg); } }

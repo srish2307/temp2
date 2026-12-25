@@ -149,14 +149,13 @@
   const CART_KEY = 'bakery_cart';
   const MODE_KEY = 'bakery_order_mode';
 
-  function maxBoxSize(group) {
-    return group === 'brownies' ? 9 : 6;
+  function maxBoxSize() {
+    return 6;
   }
 
   // The smallest box that holds this many bakes
-  function fitBoxSize(count, group) {
-    const sizes = group === 'brownies' ? [4, 6, 9] : [4, 6];
-    return sizes.find(size => size >= count) || maxBoxSize(group);
+  function fitBoxSize(count) {
+    return [4, 6].find(size => size >= count) || maxBoxSize();
   }
 
   const els = {
@@ -375,7 +374,7 @@
     const filled = boxCount(boxItems(box)), missing = box.size - filled;
     if (!filled) return 'This box is empty. Let\'s fill it with favourites!';
     if (!missing) return 'Your box is complete!';
-    const smaller = { 6: 4, 9: 6 }[box.size];
+    const smaller = { 6: 4 }[box.size];
     return smaller ? `Add ${missing} more for a box of ${box.size}, or remove ${filled - smaller} for a box of ${smaller}.` : `Add ${missing} more to complete this box.`;
   }
 
