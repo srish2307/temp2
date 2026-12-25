@@ -75,7 +75,7 @@
   loader.setAttribute('role', 'status');
   loader.setAttribute('aria-label', 'Loading Franbella Bakehouse');
   loader.style.cssText = 'position:fixed;inset:0;z-index:2000;background:none;opacity:1;overflow:hidden';
-  loader.innerHTML = `<svg viewBox="0 0 400 400" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+  loader.innerHTML = `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible">
     <defs>
       <radialGradient id="ld-gold" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#F6C980"/><stop offset=".55" stop-color="#E5A656"/><stop offset="1" stop-color="#CB7F37"/></radialGradient>
       <clipPath id="ld-edge"><path d="${EDGE}"/><path d="${EDGE}" transform="translate(0 8)"/></clipPath>

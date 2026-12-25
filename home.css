@@ -20,7 +20,7 @@
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
+html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; overflow-x: clip; background: #fff; color: var(--green); font: 400 1rem/1.45 var(--body); }
 body.loading, body.menu-open { overflow: hidden; }
 img, svg { display: block; max-width: 100%; }
