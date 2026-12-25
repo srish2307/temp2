@@ -205,6 +205,7 @@
     draw(time, drop, pull, part);
     window.requestAnimationFrame(frame);
   }
+  draw(0, 0, 0, 0);
   window.requestAnimationFrame(frame);
 
   // Frames stop in a background tab, so make sure the page is never left locked
