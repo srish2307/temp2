@@ -407,6 +407,7 @@
     window.FranbellaBoxes.patch(els.cartItems, `<div class="box-tabs">${tabs}<button type="button" class="box-add" data-action="add-box">+ Add Box</button></div>
       <div class="box-progress" role="img" aria-label="${filled} of ${open.size} filled"><span style="width: ${filled / open.size * 100}%"></span></div>
       <p class="box-row-hint${!filled ? ' is-empty' : filled === open.size ? ' is-done' : ''}" aria-live="polite">${boxHint(open)}</p>
+      ${!filled ? '<button type="button" class="button empty-browse" data-action="close-cart">Browse Menu</button>' : ''}
       <div class="cart-list">${items}</div>
       <div class="box-foot"${filled || boxes.length > 1 ? '' : ' hidden'}>
         <p class="sum-line"><span>Subtotal (Box ${number})</span><span>${fmtMoney(boxSubtotal(open))}</span></p>
@@ -452,6 +453,7 @@
       .map((box, boxIndex) => ({ box, boxIndex }))
       .filter(({ box }) => boxCount(boxItems(box)) > 0);
     if (!filledBoxes.length) {
+      if (!window.matchMedia('(min-width: 1000px)').matches) dismissPanel();
       showToast('Add some bakes before placing your order.');
       return;
     }

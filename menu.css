@@ -93,6 +93,7 @@
 @keyframes bloom { from { opacity: 0; transform: scale(.4) rotate(-40deg); } }
 .box-row-hint.is-empty { padding: 10px 0 14px; text-align: center; font-size: 1rem; }
 .box-row-hint.is-empty::before { content: ""; display: block; width: 104px; height: 104px; margin: 0 auto 8px; background: var(--maroon); opacity: .3; -webkit-mask: url(assets/cutouts/flower-line.webp) center / contain no-repeat; mask: url(assets/cutouts/flower-line.webp) center / contain no-repeat; }
+.empty-browse { display: block; margin: 4px auto 12px; }
 .cart-item { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: center; margin-inline: 32px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .cart-item-name { font-size: 1.05rem; font-weight: 500; line-height: 1.25; }
 .cart-item-price { margin: 2px 0 10px; color: #67645A; font-size: .86rem; }
