@@ -27,7 +27,7 @@
 
   // ---------- Boxes (same localStorage keys as menu-order.js) ----------
   const SIZES = { cookies: [4, 6], brownies: [4, 6] };
-  const groupOf = item => item.category?.startsWith('brownie') ? 'brownies' : 'cookies';
+  const groupOf = item => item.category === 'assorted-boxes' ? 'assorted' : item.category?.startsWith('brownie') ? 'brownies' : 'cookies';
   const count = items => items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const read = (key, fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -84,7 +84,7 @@
   function settle(box, group) {
     box.items.forEach(item => { item.lineTotal = item.qty * item.price; });
     box.group = box.items.length ? group : null;
-    box.size = SIZES[group].find(size => size >= count(box.items));
+    box.size = group === 'assorted' ? Math.max(1, count(box.items)) : SIZES[group].find(size => size >= count(box.items));
   }
 
   let products = [];
@@ -140,10 +140,13 @@
   function renderProducts() {
     const best = products.filter(p => p.bestseller).sort((a, b) => (b.id === STAR) - (a.id === STAR));
     row.innerHTML = best.map((p, i) => {
-      const name = escapeHtml(p.name.replace(/\s+(Cookie|Brownie)$/i, '')), group = groupOf(p);
+      const group = groupOf(p);
+      const name = escapeHtml(group === 'assorted' ? p.name : p.name.replace(/\s+(Cookie|Brownie)$/i, ''));
+      const kindLabel = group === 'brownies' ? 'Brownie' : group === 'assorted' ? 'Assorted Box' : 'Cookie';
+      const altText = group === 'assorted' ? `Eggless ${name}` : `Eggless ${name} ${group === 'brownies' ? 'brownie' : 'cookie'}`;
       return `<article class="product${i ? '' : ' product-star'}" data-id="${escapeHtml(p.id)}">
-        <a class="product-photo" href="menu-order.html"><img src="${escapeHtml(i ? p.image : p.image.replace('.webp', '-large.webp'))}" alt="Eggless ${name} ${group === 'brownies' ? 'brownie' : 'cookie'}" loading="lazy" width="640" height="640"></a>
-        <div class="product-body"><p class="kind">${group === 'brownies' ? 'Brownie' : 'Cookie'}</p>
+        <a class="product-photo" href="menu-order.html"><img src="${escapeHtml(i ? p.image : p.image.replace('.webp', '-large.webp'))}" alt="${altText}" loading="lazy" width="640" height="640"></a>
+        <div class="product-body"><p class="kind">${kindLabel}</p>
         <h3>${name}</h3>
         <p class="price">Rs ${Number(p.pricePerPiece).toFixed(2)}</p>
         <p class="about">${escapeHtml(p.description)}</p>
@@ -166,7 +169,7 @@
       addToBox(product).then(number => {
         if (!number) return;
         renderBar();
-        if (first) toast(`${product.name} added to Box ${number}`);
+        if (first) toast(`${product.name} added to ${groupOf(product) === 'assorted' ? 'Assorted Box' : 'Box ' + number}`);
       }).catch(failed);
     }
   });

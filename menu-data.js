@@ -29,6 +29,15 @@ window.FRANBELLA_MENU_DATA = {
       "minimumGroup": "brownies",
       "minimumQuantity": 4,
       "minimumLabel": "brownies"
+    },
+    {
+      "id": "assorted-boxes",
+      "section": "assorted-boxes",
+      "label": "Assorted Boxes",
+      "filter": "assorted-boxes",
+      "minimumGroup": "assorted",
+      "minimumQuantity": 1,
+      "minimumLabel": "assorted box"
     }
   ],
   "products": [
@@ -142,6 +151,15 @@ window.FRANBELLA_MENU_DATA = {
         "6": 799,
         "9": 1169
       },
+      "bestseller": true
+    },
+    {
+      "id": "assorted-brownie-box",
+      "name": "Assorted Brownie Box",
+      "category": "assorted-boxes",
+      "image": "Assorted Brownie Box.jpg",
+      "description": "16 bite-sized brownies in Nutella, Biscoff & Pistachio Kunafa flavours.",
+      "pricePerPiece": 550,
       "bestseller": true
     }
   ]

@@ -2,8 +2,9 @@
 window.FranbellaBoxes = (function () {
   'use strict';
 
-  const MAX = { cookies: 6, brownies: 6 };
+  const MAX = { cookies: 6, brownies: 6, assorted: Infinity };
   const count = box => (box.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
+  const isDone = box => box.group === 'assorted' ? count(box) >= 1 : count(box) === box.size;
   function ask(title, text, choices) {
     return new Promise(resolve => {
       const dialog = document.createElement('dialog');
@@ -29,6 +30,12 @@ window.FranbellaBoxes = (function () {
 
   // Picks the box for one more bake. Resolves to a box, 'new' for a fresh one, or null if the customer backs out.
   async function choose(boxes, current, group) {
+    if (group === 'assorted') {
+      const existing = boxes.find(box => box.group === 'assorted');
+      if (existing) return existing;
+      const empty = [current, ...boxes].find(box => !count(box));
+      return empty || 'new';
+    }
     const usable = [current, ...boxes].filter(box => !count(box) || box.group === group);
     const open = usable.find(box => count(box) < MAX[group]);
     if (open) return open;
@@ -95,9 +102,15 @@ window.FranbellaBoxes = (function () {
 
   // One line about the whole order, for the bars at the bottom of both pages
   function summary(boxes) {
-    const filled = boxes.filter(count), unfinished = filled.filter(box => count(box) !== box.size);
+    const filled = boxes.filter(count), unfinished = filled.filter(box => !isDone(box));
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : word === 'box' ? 'es' : 's'}`;
-    const contents = `${plural(filled.length, 'box')}, ${plural(filled.reduce((sum, box) => sum + count(box), 0), 'bake')}`;
+    const customCount = filled.filter(box => box.group !== 'assorted').reduce((sum, box) => sum + count(box), 0);
+    const assortedCount = filled.filter(box => box.group === 'assorted').reduce((sum, box) => sum + count(box), 0);
+    const contents = customCount && assortedCount
+      ? `${plural(filled.length, 'box')}, ${plural(customCount, 'bake')} + ${plural(assortedCount, 'assorted box')}`
+      : assortedCount
+        ? plural(assortedCount, 'assorted box')
+        : `${plural(filled.length, 'box')}, ${plural(customCount, 'bake')}`;
     const status = !filled.length ? 'Your box is empty'
       : !unfinished.length ? 'Ready to order'
         : unfinished.length > 1 ? `${unfinished.length} boxes to finish`

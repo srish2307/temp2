@@ -86,15 +86,22 @@
     const tabs = document.getElementById('menu-tabs');
     if (!MENU_DATA?.products || !grid || !tabs) return;
 
+    const catById = new Map((MENU_DATA.categories || []).map(c => [c.id, c]));
     grid.innerHTML = MENU_DATA.products.map((p, index) => {
       const group = productGroup(p);
-      const name = esc(p.name.replace(/\s+(Cookie|Brownie)$/i, ''));
+      const catFilter = catById.get(p.category)?.filter || group;
+      const cardFilters = group === 'assorted' && p.name.toLowerCase().includes('brownie')
+        ? `${catFilter} brownies`
+        : catFilter;
+      const name = esc(group === 'assorted' ? p.name : p.name.replace(/\s+(Cookie|Brownie)$/i, ''));
       const unavailable = p.availability === 'unavailable';
+      const kindLabel = group === 'brownies' ? 'Brownie' : group === 'assorted' ? 'Assorted Box' : 'Cookie';
+      const altText = group === 'assorted' ? `Eggless ${name}` : `Eggless ${name} ${group === 'brownies' ? 'brownie' : 'cookie'}`;
       return `
-        <article class="product" data-id="${esc(p.id)}" data-group="${group}" data-order="${index}">
+        <article class="product" data-id="${esc(p.id)}" data-group="${group}" data-filters="${esc(cardFilters)}" data-order="${index}">
           ${p.bestseller ? '<span class="badge">Bestseller</span>' : ''}
-          <div class="product-photo"><img src="${esc(p.image)}" alt="Eggless ${name} ${group === 'brownies' ? 'brownie' : 'cookie'}" width="640" height="640" ${index > 3 ? 'loading="lazy"' : ''}></div>
-          <p class="kind">${group === 'brownies' ? 'Brownie' : 'Cookie'}</p>
+          <div class="product-photo"><img src="${esc(p.image)}" alt="${altText}" width="640" height="640" ${index > 3 ? 'loading="lazy"' : ''}></div>
+          <p class="kind">${kindLabel}</p>
           <h3>${name}</h3>
           <p class="price">${fmtMoney(p.pricePerPiece || 0)}</p>
           <p class="about">${esc(p.description)}</p>
@@ -134,8 +141,11 @@
   let orderMode = storeGet('bakery_order_mode') || 'pickup';
   let selectedBoxSize = Number(storeGet('bakery_box_size')) || 4;
 
-  const productGroup = product => product?.category?.startsWith('brownie') ? 'brownies' : 'cookies';
-  const groupLabel = group => group === 'brownies' ? 'brownies' : 'cookies';
+  const productGroup = product => {
+    if (product?.category === 'assorted-boxes') return 'assorted';
+    return product?.category?.startsWith('brownie') ? 'brownies' : 'cookies';
+  };
+  const groupLabel = group => group === 'brownies' ? 'brownies' : group === 'assorted' ? 'assorted box' : 'cookies';
   const currentBoxGroup = () => cart[0] ? productGroup(cart[0]) : null;
   let boxes = readStored('bakery_boxes', null);
   boxes = Array.isArray(boxes) ? boxes.filter(box => box?.id && Array.isArray(box.items)) : [];
@@ -154,7 +164,8 @@
   }
 
   // The smallest box that holds this many bakes
-  function fitBoxSize(count) {
+  function fitBoxSize(count, group) {
+    if (group === 'assorted') return Math.max(1, count);
     return [4, 6].find(size => size >= count) || maxBoxSize();
   }
 
@@ -222,10 +233,16 @@
     storeSet('bakery_box_size', String(selectedBoxSize));
   }
 
+  function boxTitle(box) {
+    if (box?.group === 'assorted') return 'Assorted Box';
+    const customBoxes = boxes.filter(b => b.group !== 'assorted');
+    return `Box ${Math.max(1, customBoxes.indexOf(box) + 1)}`;
+  }
+
   function renderBoxTray() {
     if (!els.boxTray || !MENU_DATA?.products) return;
     window.FranbellaBoxes.sync(document.querySelectorAll('.product'), boxes);
-    window.FranbellaBoxes.patch(els.boxTray, boxes.map((box, index) => {
+    window.FranbellaBoxes.patch(els.boxTray, boxes.map(box => {
       const items = box.items || [];
       // Up to three pictures: different flavours first, then repeats if there are more pieces
       const flavours = items.map(item => MENU_DATA.products.find(product => product.id === item.id)).filter(Boolean);
@@ -234,7 +251,7 @@
       const thumbs = bakes.map(product => `<img src="${esc(product.image)}" alt="" width="34" height="34">`).join('');
       return `<button type="button" class="box-chip" data-action="select-box" data-box-id="${esc(box.id)}"${box.id === activeBoxId ? ' aria-current="true"' : ''}>
         <span class="box-thumbs">${thumbs || '+'}</span>
-        <span><strong>Box ${index + 1}</strong>${boxSummary(box)}</span>
+        <span><strong>${boxTitle(box)}</strong>${boxSummary(box)}</span>
       </button>`;
     }).join('') + '<button type="button" class="box-add" data-action="add-box">+ Add Another Box</button>');
     const current = els.boxTray.querySelector('[aria-current]');
@@ -242,6 +259,10 @@
   }
 
   function boxSummary(box) {
+    if (box.group === 'assorted') {
+      const qty = boxCount(box.items);
+      return `${qty} ${qty === 1 ? 'box' : 'boxes'}`;
+    }
     const label = box.group === 'brownies' ? 'Brownies' : box.group === 'cookies' ? 'Cookies' : 'Choose bakes';
     return `${label} · ${boxCount(box.items)}/${box.size}`;
   }
@@ -291,7 +312,7 @@
     if (!item) return;
     const group = currentBoxGroup();
     const max = maxBoxSize(group);
-    if (delta > 0) {
+    if (delta > 0 && group !== 'assorted') {
       if (cart.reduce((sum, entry) => sum + entry.qty, 0) + 1 > max) {
         showToast(`Your Box of ${max} is full. Start another box to add more.`);
         return;
@@ -371,7 +392,11 @@
 
   // What a box still needs, in words
   function boxHint(box) {
-    const filled = boxCount(boxItems(box)), missing = box.size - filled;
+    const filled = boxCount(boxItems(box));
+    if (box.group === 'assorted') {
+      return filled ? 'Your assorted box is ready to order!' : 'This box is empty. Let\'s fill it with favourites!';
+    }
+    const missing = box.size - filled;
     if (!filled) return 'This box is empty. Let\'s fill it with favourites!';
     if (!missing) return 'Your box is complete!';
     const smaller = { 6: 4 }[box.size];
@@ -380,14 +405,16 @@
 
   function renderCart() {
     if (!els.cartItems) return;
-    const open = activeBox(), number = boxes.indexOf(open) + 1, filled = boxCount(cart);
-    const tabs = boxes.map((box, index) => {
-      const count = boxCount(boxItems(box)), done = count > 0 && count === box.size;
-      return `<button type="button" class="box-tab${done ? ' is-done' : ''}" data-key="${esc(box.id)}" data-action="select-box" data-box-id="${esc(box.id)}"${box === open ? ' aria-current="true"' : ''}><strong>Box ${index + 1}</strong>${boxSummary(box)}</button>`;
+    const open = activeBox(), openTitle = boxTitle(open), filled = boxCount(cart);
+    const isOpenDone = open.group === 'assorted' ? filled >= 1 : filled === open.size;
+    const tabs = boxes.map(box => {
+      const count = boxCount(boxItems(box)), done = box.group === 'assorted' ? count >= 1 : (count > 0 && count === box.size);
+      return `<button type="button" class="box-tab${done ? ' is-done' : ''}" data-key="${esc(box.id)}" data-action="select-box" data-box-id="${esc(box.id)}"${box === open ? ' aria-current="true"' : ''}><strong>${boxTitle(box)}</strong>${boxSummary(box)}</button>`;
     }).join('');
     const items = cart.map(item => {
       const product = MENU_DATA.products.find(candidate => candidate.id === item.id);
-      const key = esc(item.id), name = esc(item.name.replace(/\s+(Cookie|Brownie)$/i, ''));
+      const key = esc(item.id);
+      const name = esc(productGroup(item) === 'assorted' ? item.name : item.name.replace(/\s+(Cookie|Brownie)$/i, ''));
       return `<div class="cart-item" data-key="${key}">
         <img src="${esc(product?.image || '')}" alt="" width="72" height="72">
         <div>
@@ -404,23 +431,28 @@
       </div>`;
     }).join('');
 
+    const progressPct = open.group === 'assorted' ? (filled ? 100 : 0) : (filled / open.size * 100);
+    const progressLabel = open.group === 'assorted' ? `${filled} assorted ${filled === 1 ? 'box' : 'boxes'}` : `${filled} of ${open.size} filled`;
     window.FranbellaBoxes.patch(els.cartItems, `<div class="box-tabs">${tabs}<button type="button" class="box-add" data-action="add-box">+ Add Box</button></div>
-      <div class="box-progress" role="img" aria-label="${filled} of ${open.size} filled"><span style="width: ${filled / open.size * 100}%"></span></div>
-      <p class="box-row-hint${!filled ? ' is-empty' : filled === open.size ? ' is-done' : ''}" aria-live="polite">${boxHint(open)}</p>
+      <div class="box-progress" role="img" aria-label="${progressLabel}"><span style="width: ${progressPct}%"></span></div>
+      <p class="box-row-hint${!filled ? ' is-empty' : isOpenDone ? ' is-done' : ''}" aria-live="polite">${boxHint(open)}</p>
       ${!filled ? '<button type="button" class="button empty-browse" data-action="close-cart">Browse Menu</button>' : ''}
       <div class="cart-list">${items}</div>
       <div class="box-foot"${filled || boxes.length > 1 ? '' : ' hidden'}>
-        <p class="sum-line"><span>Subtotal (Box ${number})</span><span>${fmtMoney(boxSubtotal(open))}</span></p>
-        <button type="button" class="remove-box" data-action="remove-box" data-box-id="${esc(open.id)}"${boxes.length > 1 ? '' : ' hidden'}>Remove Box ${number}</button>
+        <p class="sum-line"><span>Subtotal (${openTitle})</span><span>${fmtMoney(boxSubtotal(open))}</span></p>
+        <button type="button" class="remove-box" data-action="remove-box" data-box-id="${esc(open.id)}"${boxes.length > 1 ? '' : ' hidden'}>Remove ${openTitle}</button>
       </div>`);
     const strip = els.cartItems.querySelector('.box-tabs'), tab = strip.querySelector('[aria-current]');
     if (tab.offsetLeft < strip.scrollLeft || tab.offsetLeft + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = tab.offsetLeft - 32;
 
     const total = cartTotalVal(), delivery = total - cartSubtotalVal();
     const lines = [];
-    if (boxes.filter(box => boxCount(boxItems(box))).length > 1) boxes.forEach((box, index) => {
+    if (boxes.filter(box => boxCount(boxItems(box))).length > 1) boxes.forEach(box => {
       const count = boxCount(boxItems(box));
-      if (count) lines.push([`Box ${index + 1} · ${count} ${count === 1 ? box.group.slice(0, -1) : box.group}`, boxSubtotal(box)]);
+      if (count) {
+        const unit = box.group === 'assorted' ? (count === 1 ? 'box' : 'boxes') : (count === 1 ? box.group.slice(0, -1) : box.group);
+        lines.push([`${boxTitle(box)} · ${count} ${unit}`, boxSubtotal(box)]);
+      }
     });
     if (delivery > 0) lines.push(['Delivery (up to 5 km)', delivery]);
     if (total > 0) lines.push([boxes.length > 1 ? 'Total (all boxes)' : 'Total', total]);
@@ -457,7 +489,7 @@
       showToast('Add some bakes before placing your order.');
       return;
     }
-    const incompleteEntry = filledBoxes.find(({ box }) => boxCount(boxItems(box)) !== Number(box.size || 4));
+    const incompleteEntry = filledBoxes.find(({ box }) => box.group !== 'assorted' && boxCount(boxItems(box)) !== Number(box.size || 4));
     if (incompleteEntry) {
       const incomplete = incompleteEntry.box;
       activeBoxId = incomplete.id;
@@ -487,12 +519,14 @@
       ? new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(`${preferredDate}T00:00:00`))
       : '';
     const notes = els.orderNotes ? els.orderNotes.value.trim() : '';
-    const items = filledBoxes.map(({ box, boxIndex }) => {
+    const items = filledBoxes.map(({ box }) => {
       const itemsInBox = boxItems(box);
       const group = box.group || (itemsInBox[0] ? productGroup(itemsInBox[0]) : null);
-      const boxLabel = group === 'brownies' ? 'Brownies' : 'Cookies';
+      const heading = group === 'assorted'
+        ? '*Assorted Box*'
+        : `*${boxTitle(box)} — ${group === 'brownies' ? 'Brownies' : 'Cookies'} · Box of ${box.size}*`;
       return [
-        `*Box ${boxIndex + 1} — ${boxLabel} · Box of ${box.size}*`,
+        heading,
         ...itemsInBox.map(i => `• ${i.name} × ${i.qty} — ${fmtMoney(i.lineTotal)}`),
         `Box subtotal: ${fmtMoney(boxSubtotal(box))}`
       ].join('\n');
@@ -602,7 +636,8 @@
       grid.querySelectorAll('.product').forEach(card => {
         const product = productOf(card);
         const text = `${product.name} ${product.description} ${card.dataset.group}`.toLowerCase();
-        card.hidden = (category !== 'all' && card.dataset.group !== category) || !text.includes(query);
+        const filters = (card.dataset.filters || card.dataset.group || '').split(' ');
+        card.hidden = (category !== 'all' && !filters.includes(category)) || !text.includes(query);
         if (!card.hidden) shown += 1;
       });
       document.getElementById('menu-empty').hidden = shown > 0;

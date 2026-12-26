@@ -7,9 +7,14 @@ const SITE = 'https://franbellabakehouse.com/';
 const menu = JSON.parse(readFileSync('menu.json', 'utf8'));
 const today = new Date().toLocaleDateString('en-CA');
 const isBrownie = p => p.category.startsWith('brownie');
-const kind = p => isBrownie(p) ? 'brownie' : 'cookie';
-const shortName = p => p.name.replace(/\s+(Cookie|Brownie)$/i, '');
-const groups = [['Eggless cookies', menu.products.filter(p => !isBrownie(p))], ['Eggless brownies', menu.products.filter(isBrownie)]];
+const isAssorted = p => p.category === 'assorted-boxes';
+const kind = p => isAssorted(p) ? 'assorted box' : isBrownie(p) ? 'brownie' : 'cookie';
+const shortName = p => isAssorted(p) ? p.name : p.name.replace(/\s+(Cookie|Brownie)$/i, '');
+const groups = [
+  ['Eggless cookies', menu.products.filter(p => !isBrownie(p) && !isAssorted(p))],
+  ['Eggless brownies', menu.products.filter(isBrownie)],
+  ['Assorted boxes', menu.products.filter(isAssorted)]
+];
 
 function between(file, name, content) {
   const html = readFileSync(file, 'utf8'), start = `<!-- ${name}:start -->`, end = `<!-- ${name}:end -->`;
@@ -19,7 +24,7 @@ function between(file, name, content) {
 }
 
 const cards = products => products.map(p => `
-          <article class="product"><img src="${p.image}" alt="Eggless ${shortName(p)} ${kind(p)}" loading="lazy" width="640" height="640"><p class="kind">${kind(p)}</p><h3>${shortName(p)}</h3><p class="price">Rs ${p.pricePerPiece} per piece</p><p class="about">${p.description}</p></article>`).join('') + '\n        ';
+          <article class="product"><img src="${p.image}" alt="Eggless ${shortName(p)}${isAssorted(p) ? '' : ' ' + kind(p)}" loading="lazy" width="640" height="640"><p class="kind">${kind(p)}</p><h3>${shortName(p)}</h3><p class="price">Rs ${p.pricePerPiece} per ${isAssorted(p) ? 'box' : 'piece'}</p><p class="about">${p.description}</p></article>`).join('') + '\n        ';
 between('index.html', 'menu', cards(menu.products.filter(p => p.bestseller)));
 between('menu-order.html', 'menu', cards(menu.products));
 
@@ -29,7 +34,7 @@ const schema = {
     '@type': 'MenuSection', name,
     hasMenuItem: products.map(p => ({
       '@type': 'MenuItem', name: p.name, description: p.description, image: SITE + p.image, suitableForDiet: 'https://schema.org/VegetarianDiet',
-      offers: { '@type': 'Offer', price: p.pricePerPiece, priceCurrency: 'INR', description: 'Price per piece' }
+      offers: { '@type': 'Offer', price: p.pricePerPiece, priceCurrency: 'INR', description: isAssorted(p) ? 'Price per box' : 'Price per piece' }
     }))
   }))
 };
@@ -53,7 +58,7 @@ writeFileSync('llms.txt', `# Franbella Bakehouse
 - Instagram: https://www.instagram.com/franbellabakehouse/
 - Also on the Ownly app (phones only): https://ownly.food/app/brand/BR535889
 
-${groups.map(([name, products]) => `## ${name}\n${products.map(p => `- ${p.name}: ${p.description} Rs ${p.pricePerPiece} per piece.`).join('\n')}`).join('\n\n')}
+${groups.map(([name, products]) => `## ${name}\n${products.map(p => `- ${p.name}: ${p.description} Rs ${p.pricePerPiece} per ${isAssorted(p) ? 'box' : 'piece'}.`).join('\n')}`).join('\n\n')}
 
 ## Pages
 - [Home](${SITE}): story, best sellers, gifting, reviews and questions
