@@ -327,11 +327,26 @@
     saveCart();
   }
 
-  // Every order needs 24 hours' notice, so tomorrow morning can still be too soon
+  function earliestOrderDateStr() {
+    const now = new Date();
+    if (now.getHours() >= 6) now.setDate(now.getDate() + 1);
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  // Orders placed before 6:00 AM are processed same day; from 6:00 AM onwards, next day
   function validateNotice() {
-    if (!els.orderDate || !els.orderTime) return;
-    const wanted = new Date(`${els.orderDate.value}T${els.orderTime.value}`);
-    els.orderTime.setCustomValidity(wanted - Date.now() < 24 * 60 * 60 * 1000 ? 'Please choose a time at least 24 hours from now.' : '');
+    if (!els.orderDate) return;
+    const minDate = earliestOrderDateStr();
+    els.orderDate.min = minDate;
+    if (els.orderDate.value && els.orderDate.value < minDate) {
+      els.orderDate.setCustomValidity('Orders placed from 6:00 AM onwards are available from tomorrow.');
+    } else {
+      els.orderDate.setCustomValidity('');
+    }
+    if (els.orderTime) els.orderTime.setCustomValidity('');
   }
 
   function validatePhoneNumber() {
@@ -715,12 +730,7 @@
 
     [els.orderDate, els.orderTime].forEach(field => field?.addEventListener('change', validateNotice));
     if (els.orderDate) {
-      const earliestOrderDate = new Date();
-      earliestOrderDate.setDate(earliestOrderDate.getDate() + 1);
-      const year = earliestOrderDate.getFullYear();
-      const month = String(earliestOrderDate.getMonth() + 1).padStart(2, '0');
-      const day = String(earliestOrderDate.getDate()).padStart(2, '0');
-      els.orderDate.min = `${year}-${month}-${day}`;
+      els.orderDate.min = earliestOrderDateStr();
     }
 
     // Saved boxes may hold old prices or bakes no longer on the menu
